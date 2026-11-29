@@ -53,6 +53,39 @@ it('refuses an archive that expands past the size limit', function () {
         ->and(refusalFor(Zips::make(['a' => str_repeat('x', 100)])->getPathname()))->toBeNull();
 });
 
+it('accepts entries that are stored or deflated and are the size they say', function (int $method) {
+    expect(refusalFor(Zips::single(200_000, $method)))->toBeNull();
+})->with(['stored' => ZipArchive::CM_STORE, 'deflated' => ZipArchive::CM_DEFLATE]);
+
+it('refuses an entry that is not the size it says', function (int $declare) {
+    expect(refusalFor(Zips::single(200_000, declare: $declare)))->toBe(ReleaseRefusal::UNREADABLE_ENTRY);
+})->with(['larger than it says' => 10, 'smaller than it says' => 300_000]);
+
+it('counts what comes out against the limit, whatever the archive says', function () {
+    config(['filagora-plugins.archive.max_uncompressed_bytes' => 1000]);
+
+    expect(refusalFor(Zips::single(200_000, declare: 10)))->not->toBeNull();
+});
+
+it('refuses an entry it cannot unpack the standard way', function (int $method, ?string $password) {
+    expect(refusalFor(Zips::single(200_000, $method, password: $password)))->toBe(ReleaseRefusal::UNREADABLE_ENTRY);
+})->with([
+    'another compression method' => [ZipArchive::CM_BZIP2, null],
+    'a password' => [ZipArchive::CM_DEFLATE, 'secret'],
+]);
+
+it('names the entry it could not read', function () {
+    try {
+        (new ZipArchiveInspector)->assertSafe(Zips::single(200_000, declare: 10));
+    } catch (ReleaseRefused $e) {
+        expect($e->getMessage())->toContain('widget/data.txt')->and($e->field())->toBe('zip_file');
+
+        return;
+    }
+
+    $this->fail('The archive was accepted.');
+});
+
 it('puts the offending path in the message', function () {
     try {
         (new ZipArchiveInspector)->assertSafe(Zips::make(['../evil.php' => 'x'])->getPathname());

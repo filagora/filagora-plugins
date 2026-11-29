@@ -5,6 +5,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The archive check reads every entry and applies `archive.max_uncompressed_bytes` to the bytes that come out. An upload is refused (`ReleaseRefusal::UNREADABLE_ENTRY`) when an entry is not the size the archive declares, uses a compression method other than store or deflate, or has a password.
+
+### Added
+
+- `Release\ZipEntries`, which reads the entries of a ZIP under those rules, for other code that unpacks release archives.
+
 ## [0.6.0] - 2026-11-18
 
 ### Added

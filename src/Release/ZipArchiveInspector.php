@@ -12,7 +12,8 @@ use ZipArchive;
 /**
  * Refuses an upload that is not a ZIP, holds an entry that would escape the folder it is
  * extracted into (zip-slip), has a space in a path, or would expand to an unreasonable number of
- * files or bytes (a zip bomb). Runs on the upload before it is stored. The limits are
+ * files or bytes (a zip bomb). Every entry is read through, so the size limit applies to what
+ * really comes out (see `ZipEntries`). Runs on the upload before it is stored. The limits are
  * `filagora-plugins.archive.max_entries` and `max_uncompressed_bytes`.
  */
 final class ZipArchiveInspector implements ArchiveInspector
@@ -46,7 +47,7 @@ final class ZipArchiveInspector implements ArchiveInspector
             throw new ReleaseRefused(ReleaseRefusal::TOO_MANY_FILES, __('filagora-plugins::releases.refusals.too_many_files', ['count' => $zip->numFiles]));
         }
 
-        $total = 0;
+        $entries = new ZipEntries($zip, $maxBytes);
 
         for ($index = 0; $index < $zip->numFiles; $index++) {
             $name = $zip->getNameIndex($index);
@@ -61,12 +62,7 @@ final class ZipArchiveInspector implements ArchiveInspector
                 }
             }
 
-            $stat = $zip->statIndex($index);
-            $total += is_array($stat) ? $stat['size'] : 0;
-
-            if ($total > $maxBytes) {
-                throw new ReleaseRefused(ReleaseRefusal::TOO_LARGE);
-            }
+            $entries->read($index);
         }
     }
 
