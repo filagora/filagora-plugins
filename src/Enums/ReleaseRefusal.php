@@ -19,6 +19,7 @@ enum ReleaseRefusal: string
     case TOO_LARGE = 'too_large';
     case UNSAFE_PATH = 'unsafe_path';
     case WHITESPACE_IN_PATH = 'whitespace_in_path';
+    case UNREADABLE_ENTRY = 'unreadable_entry';
     case REJECTED_BY_EXTENSION = 'rejected_by_extension';
 
     /**
@@ -30,7 +31,7 @@ enum ReleaseRefusal: string
             self::INVALID_VERSION, self::DUPLICATE_VERSION => 'version',
             self::PENDING_RELEASES => 'supersede_pending_releases',
             self::UNKNOWN_TYPE => 'plugin_type_id',
-            self::NOT_AN_ARCHIVE, self::TOO_MANY_FILES, self::TOO_LARGE, self::UNSAFE_PATH, self::WHITESPACE_IN_PATH => 'zip_file',
+            self::NOT_AN_ARCHIVE, self::TOO_MANY_FILES, self::TOO_LARGE, self::UNSAFE_PATH, self::WHITESPACE_IN_PATH, self::UNREADABLE_ENTRY => 'zip_file',
             self::SUBMISSIONS_PAUSED, self::REJECTED_BY_EXTENSION => 'release',
         };
     }

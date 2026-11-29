@@ -85,6 +85,9 @@ app(\Filagora\Plugins\Services\Reports::class)->report($user, $plugin, 'Looks li
   submitter agrees (`supersedePending`); the waiting ones are then rejected for good, each with a note.
 - **Archives.** An upload is checked before it is stored (`ArchiveInspector`): it must be a ZIP, hold no path that
   escapes its folder or contains a space, and stay under `archive.max_entries` and `archive.max_uncompressed_bytes`.
+  Every entry is read through, so the limit applies to what really unpacks: an entry must be stored or deflated,
+  have no password, and be exactly the size the archive says. Code that unpacks an archive can use
+  `Release\ZipEntries`, which holds it to the same rules.
   Backslash path separators are mended. Bind your own inspector to check more.
 - **Moderation** approves or rejects (a rejection needs a note) and leaves a note on the plugin. Approving the first
   release of a plugin still awaiting review approves the plugin too.
