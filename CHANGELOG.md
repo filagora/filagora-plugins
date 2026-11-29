@@ -5,6 +5,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-29
+
 ### Changed
 
 - The archive check reads every entry and applies `archive.max_uncompressed_bytes` to the bytes that come out. An upload is refused (`ReleaseRefusal::UNREADABLE_ENTRY`) when an entry is not the size the archive declares, uses a compression method other than store or deflate, or has a password.
