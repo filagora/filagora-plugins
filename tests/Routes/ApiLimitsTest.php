@@ -111,3 +111,19 @@ it('does not cache a refusal, a write or a switched-off setting', function () {
 
     expect(getJson('/api/v1/plugins')->assertOk()->headers->get('Cache-Control'))->not->toContain('public');
 });
+
+it('checks no more plugins in one call than the limit', function () {
+    config(['filagora-plugins.routes.api.max_update_checks' => 3]);
+    $row = ['slug' => 'widget', 'version' => '1.0.0'];
+
+    postJson('/api/v1/plugins/updates', ['plugins' => array_fill(0, 3, $row)])->assertOk();
+    // Refused for its length before any row is looked at.
+    postJson('/api/v1/plugins/updates', ['plugins' => array_fill(0, 4, ['version' => ''])])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('plugins')
+        ->assertJsonMissingValidationErrors('plugins.0.version');
+});
+
+it('allows two hundred by default', function () {
+    expect(config('filagora-plugins.routes.api.max_update_checks'))->toBe(200);
+});

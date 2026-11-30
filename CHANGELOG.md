@@ -5,6 +5,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A new release replaces other people's waiting releases only when it comes from the plugin's owner or a moderator; anyone else replaces only their own (`Releases::replaceablePendingFor()`, `Moderation::mayReplace()`).
+- Publishing without review applies to a plugin one owns; on someone else's plugin only a moderator's release goes live at once. `Releases::statusFor()` takes the plugin.
+- Only a release awaiting review can be approved (`ModerationRefusal::NOT_PENDING`), and a quarantined release can only stay quarantined or be rejected until the quarantine is lifted (`ModerationRefusal::QUARANTINED`).
+- Each person may have at most `max_pending_releases_per_user` releases waiting for review (20; `ReleaseRefusal::TOO_MANY_PENDING`).
+- An update check names at most `routes.api.max_update_checks` plugins (200).
+- A quarantine no longer clears an archived release's archive record, so lifting it restores the release to the archive.
+
 ## [0.6.1] - 2026-11-29
 
 ### Changed

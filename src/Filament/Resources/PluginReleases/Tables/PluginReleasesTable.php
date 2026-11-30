@@ -7,6 +7,7 @@ namespace Filagora\Plugins\Filament\Resources\PluginReleases\Tables;
 use Filagora\Core\Support\UserModel;
 use Filagora\Plugins\Archiving\Archiving;
 use Filagora\Plugins\Enums\PluginStatus;
+use Filagora\Plugins\Exceptions\ModerationRefused;
 use Filagora\Plugins\Filament\Actions\ModerationActions;
 use Filagora\Plugins\Filament\ReleaseScreens;
 use Filagora\Plugins\Models\PluginRelease;
@@ -66,8 +67,21 @@ class PluginReleasesTable
                         ->label(__('filagora-plugins::messages.change_status'))
                         ->schema([Select::make('status')->options(PluginStatus::directlySettableOptions())->required()])
                         ->action(function (Collection $records, array $data): void {
+                            $refused = 0;
+
                             foreach ($records as $release) {
-                                $release->update(['status' => $data['status']]);
+                                try {
+                                    $release->update(['status' => $data['status']]);
+                                } catch (ModerationRefused) {
+                                    $refused++;
+                                }
+                            }
+
+                            if ($refused > 0) {
+                                Notification::make()
+                                    ->title(trans_choice('filagora-plugins::messages.releases.quarantined_kept', $refused, ['count' => $refused]))
+                                    ->warning()
+                                    ->send();
                             }
                         })
                         ->deselectRecordsAfterCompletion(),

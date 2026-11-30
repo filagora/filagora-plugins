@@ -335,8 +335,7 @@ it('accepts a release upload and holds it for review', function () {
 
 it('publishes a release at once for someone who may', function () {
     Storage::fake('local');
-    apiLibrary();
-    $trusted = verified('Trusted');
+    ['ada' => $trusted] = apiLibrary();
     app(GrantedKeys::class)->give($trusted, 'filagora.plugins.auto_publish');
     actingAs($trusted);
 
@@ -345,9 +344,9 @@ it('publishes a release at once for someone who may', function () {
 
 it('asks before replacing a release that is waiting, and says which it replaced', function () {
     Storage::fake('local');
-    ['live' => $live] = apiLibrary();
+    ['live' => $live, 'ada' => $owner] = apiLibrary();
     addRelease($live, '1.5.0', PluginStatus::MODERATED);
-    actingAs(verified());
+    actingAs($owner);
 
     uploadRelease('live')->assertUnprocessable()->assertJsonValidationErrors('supersede_pending_releases');
 

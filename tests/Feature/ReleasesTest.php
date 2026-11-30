@@ -157,10 +157,11 @@ it('numbers a new release after the plugin\'s last one', function () {
 });
 
 it('asks before replacing releases that are still waiting for review', function () {
-    $plugin = livePlugin(TestUser::make('Ada'), PluginStatus::MODERATED);
+    $owner = TestUser::make('Ada');
+    $plugin = livePlugin($owner, PluginStatus::MODERATED);
 
     try {
-        app(Releases::class)->submitRelease(TestUser::make('Ada2'), $plugin, releaseInput('1.1.0'));
+        app(Releases::class)->submitRelease($owner, $plugin, releaseInput('1.1.0'));
         $this->fail('Expected a refusal');
     } catch (ReleaseRefused $e) {
         expect($e->reason)->toBe(ReleaseRefusal::PENDING_RELEASES)

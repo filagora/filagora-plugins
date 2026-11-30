@@ -26,6 +26,7 @@ return [
     ],
 
     'releases' => [
+        'quarantined_kept' => ':count quarantined release was left as it is.|:count quarantined releases were left as they are.',
         'navigation_label' => 'Plugin releases',
         'model_label' => 'release',
         'plural_model_label' => 'releases',

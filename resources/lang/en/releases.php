@@ -8,6 +8,7 @@ return [
         'invalid_version' => 'Enter a version such as 1.0.1: two to four numbers separated by dots, with an optional leading v.',
         'duplicate_version' => 'This plugin already has a release with that version.',
         'pending_releases' => 'Releases of this plugin are still waiting for review.',
+        'too_many_pending' => 'You already have :count releases waiting for review. Wait for them to be reviewed before sending more.',
         'unknown_type' => 'Choose a plugin type from the list.',
         'not_an_archive' => 'The uploaded file is not a readable ZIP archive.',
         'too_many_files' => 'The uploaded ZIP archive contains too many files (:count) to process safely.',

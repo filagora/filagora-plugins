@@ -13,6 +13,7 @@ enum ReleaseRefusal: string
     case INVALID_VERSION = 'invalid_version';
     case DUPLICATE_VERSION = 'duplicate_version';
     case PENDING_RELEASES = 'pending_releases';
+    case TOO_MANY_PENDING = 'too_many_pending';
     case UNKNOWN_TYPE = 'unknown_type';
     case NOT_AN_ARCHIVE = 'not_an_archive';
     case TOO_MANY_FILES = 'too_many_files';
@@ -32,7 +33,7 @@ enum ReleaseRefusal: string
             self::PENDING_RELEASES => 'supersede_pending_releases',
             self::UNKNOWN_TYPE => 'plugin_type_id',
             self::NOT_AN_ARCHIVE, self::TOO_MANY_FILES, self::TOO_LARGE, self::UNSAFE_PATH, self::WHITESPACE_IN_PATH, self::UNREADABLE_ENTRY => 'zip_file',
-            self::SUBMISSIONS_PAUSED, self::REJECTED_BY_EXTENSION => 'release',
+            self::SUBMISSIONS_PAUSED, self::TOO_MANY_PENDING, self::REJECTED_BY_EXTENSION => 'release',
         };
     }
 

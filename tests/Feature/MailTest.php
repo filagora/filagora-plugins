@@ -122,7 +122,8 @@ it('tells the owner when their plugin is approved or rejected', function () {
 it('tells the author of a replaced release, but not the person who replaced it', function () {
     $first = TestUser::make('Ada');
     $second = TestUser::make('Bo');
-    $plugin = livePlugin($first, PluginStatus::MODERATED);
+    $plugin = livePlugin($second);
+    addRelease($plugin, '1.0.1', PluginStatus::MODERATED, ['uploaded_by_id' => $first->id]);
 
     app(Releases::class)->submitRelease($second, $plugin, releaseInput('1.1.0', supersede: true));
 
