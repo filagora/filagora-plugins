@@ -77,12 +77,18 @@ app(\Filagora\Plugins\Services\Reports::class)->report($user, $plugin, 'Looks li
 ```
 
 - **Who is published at once.** Someone the access checker allows `filagora.plugins.moderate` or
-  `filagora.plugins.auto_publish` goes live without review; everyone else waits (`moderated`). Bind your own
-  `SubmissionPolicy` to decide another way. Remap the keys in `filagora-plugins.gates`.
+  `filagora.plugins.auto_publish` goes live without review on a plugin of their own (a new one included),
+  and a moderator on any plugin; everyone else waits (`moderated`). Bind your own
+  `SubmissionPolicy` to decide another way (on someone else's plugin only the owner or a moderator is
+  ever published at once, whatever it says). Remap the keys in `filagora-plugins.gates`.
 - **Versions.** A version is two to four numbers with an optional `v`; it is stored as `v1.0.1`, and a plugin
   refuses a version it has under another spelling. A release gets the next `internal_version` for its plugin.
-- **Replacing waiting releases.** If a plugin has releases still awaiting review, a new one is refused until the
-  submitter agrees (`supersedePending`); the waiting ones are then rejected for good, each with a note.
+- **Replacing waiting releases.** If a plugin has waiting releases that the submitter may replace, a new one is
+  refused until they agree (`supersedePending`); those are then rejected for good, each with a note. The owner and
+  moderators may replace every waiting release, anyone else only their own (`Releases::replaceablePendingFor()`).
+- **Waiting releases are limited** to `max_pending_releases_per_user` for each person (20; 0 for no limit).
+- **Approval** applies only to a release awaiting review. A quarantined release stays hidden whatever edits it:
+  until the quarantine is lifted it can only be rejected.
 - **Archives.** An upload is checked before it is stored (`ArchiveInspector`): it must be a ZIP, hold no path that
   escapes its folder or contains a space, and stay under `archive.max_entries` and `archive.max_uncompressed_bytes`.
   Every entry is read through, so the limit applies to what really unpacks: an entry must be stored or deflated,

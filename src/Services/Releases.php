@@ -28,7 +28,9 @@ use Throwable;
 
 /**
  * Submitting a new plugin with its first release, and a new release of a plugin that exists.
- * Someone who may publish without review goes live at once; everyone else waits for a moderator.
+ * Someone who may publish without review goes live at once on a plugin of their own (a moderator on
+ * any plugin); everyone else waits for a moderator, with a limit on how many releases each person
+ * may have waiting.
  */
 class Releases
 {
@@ -56,9 +58,10 @@ class Releases
         }
 
         $version = $this->validateVersion(null, $input->version);
+        $status = $this->statusFor($user);
+        $this->assertRoomToWait($user, $status);
         $this->inspector->assertSafe($input->file->getPathname());
         $extra = $this->extensions->prepare(null, $input, $version);
-        $status = $this->statusFor($user);
 
         $release = $this->persist(function () use ($user, $attributes, $input, $version, $extra, $status): PluginRelease {
             $plugin = Models::class('plugin')::query()->create([
@@ -83,8 +86,9 @@ class Releases
     }
 
     /**
-     * Submit a new release of an existing plugin. When releases of it are still awaiting review, the
-     * submitter must agree they are replaced (`supersedePending`); they are then rejected.
+     * Submit a new release of an existing plugin. When releases of it that the submitter may replace
+     * are still awaiting review (see `replaceablePendingFor()`), they must agree to that
+     * (`supersedePending`); those are then rejected. Other people's stay waiting.
      *
      * @throws ReleaseRefused
      */
@@ -92,7 +96,7 @@ class Releases
     {
         $this->assertOpen();
 
-        $pending = $this->pendingFor($plugin);
+        $pending = $this->replaceablePendingFor($user, $plugin);
 
         if ($pending->isNotEmpty() && ! $input->supersedePending) {
             throw new ReleaseRefused(
@@ -102,9 +106,10 @@ class Releases
         }
 
         $version = $this->validateVersion($plugin, $input->version);
+        $status = $this->statusFor($user, $plugin);
+        $this->assertRoomToWait($user, $status, $pending);
         $this->inspector->assertSafe($input->file->getPathname());
         $extra = $this->extensions->prepare($plugin, $input, $version);
-        $status = $this->statusFor($user);
 
         $release = $this->persist(function () use ($plugin, $user, $input, $version, $extra, $status, $pending): PluginRelease {
             $release = $this->createRelease($plugin, $user, $input, $version, $extra, $status);
@@ -160,9 +165,35 @@ class Releases
             ->get();
     }
 
-    public function statusFor(?Authenticatable $user): PluginStatus
+    /**
+     * The waiting releases of the plugin that a new release from this person replaces: all of them
+     * for the plugin's owner and for a moderator, otherwise only the ones they uploaded.
+     *
+     * @return Collection<int, PluginRelease>
+     */
+    public function replaceablePendingFor(Authenticatable $user, Plugin $plugin): Collection
     {
-        return $this->policy->bypassesModeration($user) ? PluginStatus::ACTIVE : PluginStatus::MODERATED;
+        return $this->pendingFor($plugin)
+            ->filter(fn (PluginRelease $release): bool => $this->moderation->mayReplace($user, $plugin, $release))
+            ->values();
+    }
+
+    /**
+     * What a release from this person starts as. Leave the plugin out for a new one. The submission
+     * policy says who may publish without review; on a plugin that exists that holds only for its
+     * owner and for moderators.
+     */
+    public function statusFor(?Authenticatable $user, ?Plugin $plugin = null): PluginStatus
+    {
+        if ($user === null || ! $this->policy->bypassesModeration($user)) {
+            return PluginStatus::MODERATED;
+        }
+
+        if ($plugin !== null && ! $this->moderation->mayManage($user, $plugin)) {
+            return PluginStatus::MODERATED;
+        }
+
+        return PluginStatus::ACTIVE;
     }
 
     /**
@@ -179,6 +210,30 @@ class Releases
     {
         if (! config('filagora-plugins.submissions_enabled', true)) {
             throw new ReleaseRefused(ReleaseRefusal::SUBMISSIONS_PAUSED);
+        }
+    }
+
+    /**
+     * @param  Collection<int, PluginRelease>|null  $replaced  Waiting releases this one takes the place of.
+     *
+     * @throws ReleaseRefused
+     */
+    private function assertRoomToWait(Authenticatable $user, PluginStatus $status, ?Collection $replaced = null): void
+    {
+        $limit = (int) config('filagora-plugins.max_pending_releases_per_user', 20);
+
+        if ($status !== PluginStatus::MODERATED || $limit <= 0) {
+            return;
+        }
+
+        $waiting = Models::class('release')::query()
+            ->where('uploaded_by_id', $user->getAuthIdentifier())
+            ->where('status', PluginStatus::MODERATED->value)
+            ->when($replaced !== null, fn ($query) => $query->whereKeyNot($replaced->map(static fn (PluginRelease $release): mixed => $release->getKey())->all()))
+            ->count();
+
+        if ($waiting >= $limit) {
+            throw new ReleaseRefused(ReleaseRefusal::TOO_MANY_PENDING, __('filagora-plugins::releases.refusals.too_many_pending', ['count' => $waiting]));
         }
     }
 

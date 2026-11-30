@@ -6,7 +6,9 @@ namespace Filagora\Plugins\Models;
 
 use Filagora\Core\Support\Tables;
 use Filagora\Core\Support\UserModel;
+use Filagora\Plugins\Enums\ModerationRefusal;
 use Filagora\Plugins\Enums\PluginStatus;
+use Filagora\Plugins\Exceptions\ModerationRefused;
 use Filagora\Plugins\Support\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -103,6 +105,17 @@ class PluginRelease extends Model
             }
         });
 
+        // A quarantine holds however the release is edited: until it is lifted (which clears
+        // `quarantined_at`) the status can only stay quarantined or become a rejection.
+        static::updating(function (PluginRelease $release): void {
+            if ($release->isDirty('status')
+                && ! $release->isDirty('quarantined_at')
+                && $release->getRawOriginal('quarantined_at') !== null
+                && ! in_array($release->status, [PluginStatus::QUARANTINED, PluginStatus::REJECTED_FINAL], true)) {
+                throw new ModerationRefused(ModerationRefusal::QUARANTINED);
+            }
+        });
+
         static::saving(function (PluginRelease $release): void {
             // A partial select that never loaded the status must not wipe a correct approved_at.
             if (! array_key_exists('status', $release->getAttributes())) {
@@ -117,10 +130,11 @@ class PluginRelease extends Model
                 $release->approved_at = null;
             }
 
-            // Leaving ARCHIVED by any route clears the archive bookkeeping so it cannot go stale.
+            // Leaving ARCHIVED by any route clears the archive bookkeeping so it cannot go stale. A
+            // quarantine is not leaving: lifting it puts an archived release back in the archive.
             if ($release->isDirty('status')
-                && $release->getRawOriginal('status') === PluginStatus::ARCHIVED->value
-                && $release->status !== PluginStatus::ARCHIVED) {
+                && in_array($release->getRawOriginal('status'), [PluginStatus::ARCHIVED->value, PluginStatus::QUARANTINED->value], true)
+                && ! in_array($release->status, [PluginStatus::ARCHIVED, PluginStatus::QUARANTINED], true)) {
                 $release->status_before_archive = null;
                 $release->archived_at = null;
                 $release->archived_by_id = null;

@@ -138,6 +138,11 @@ class PluginApiController extends Controller
 
     public function updates(Request $request): JsonResponse
     {
+        // The length first, on its own: every further rule and lookup is per row.
+        $request->validate([
+            'plugins' => ['required', 'array', 'min:1', 'max:'.(int) config('filagora-plugins.routes.api.max_update_checks', 200)],
+        ]);
+
         $validated = $request->validate([
             'target' => ['nullable', 'string', 'max:255'],
             'plugins' => ['required', 'array', 'min:1'],
@@ -234,8 +239,7 @@ class PluginApiController extends Controller
             ...$extraRules,
         ]);
 
-        $superseded = $this->releases->pendingFor($plugin)->map(static fn (PluginRelease $pending): string => $pending->displayVersion())->values()->all();
-        $status = $this->releases->statusFor($user);
+        $superseded = $this->releases->replaceablePendingFor($user, $plugin)->map(static fn (PluginRelease $pending): string => $pending->displayVersion())->values()->all();
 
         try {
             $release = $this->releases->submitRelease($user, $plugin, new ReleaseInput(
@@ -257,7 +261,7 @@ class PluginApiController extends Controller
             'meta' => [
                 'plugin_slug' => $plugin->slug,
                 'superseded_versions' => $superseded,
-                'message' => $status === PluginStatus::ACTIVE ? __('filagora-plugins::api.release_live') : __('filagora-plugins::api.release_pending_review'),
+                'message' => $release->status === PluginStatus::ACTIVE ? __('filagora-plugins::api.release_live') : __('filagora-plugins::api.release_pending_review'),
             ],
         ], 201);
     }
@@ -282,7 +286,7 @@ class PluginApiController extends Controller
         } catch (ModerationRefused $refused) {
             $refused->reason === ModerationRefusal::NOT_PERMITTED
                 ? abort(403, $refused->getMessage())
-                : throw ValidationException::withMessages(['note' => $refused->getMessage()]);
+                : throw ValidationException::withMessages([$refused->reason === ModerationRefusal::NOT_PENDING ? 'action' : 'note' => $refused->getMessage()]);
         }
 
         $this->changed($request, $user, ApiChange::RELEASE_MODERATED, $plugin, $release->version, ['action' => $validated['action']]);

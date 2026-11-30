@@ -94,9 +94,23 @@ it('keeps approved_at through a quarantine or an archive, so lifting the hold re
     expect($release->approved_at?->equalTo($approvedAt))->toBeTrue()
         ->and($release->isQuarantined())->toBeTrue();
 
-    $release->update(['status' => PluginStatus::ARCHIVED, 'status_before_archive' => 'active', 'archived_at' => now()]);
+    $release->update(['status' => PluginStatus::ARCHIVED, 'quarantined_at' => null, 'status_before_archive' => 'active', 'archived_at' => now()]);
     expect($release->approved_at?->equalTo($approvedAt))->toBeTrue()
         ->and($release->isArchived())->toBeTrue();
+});
+
+it('keeps the archive bookkeeping through a quarantine of an archived release', function () {
+    $release = releaseFixture(pluginFixture(), ['status' => PluginStatus::ARCHIVED, 'status_before_archive' => 'active', 'archived_at' => now()]);
+
+    $release->update(['status' => PluginStatus::QUARANTINED, 'quarantined_at' => now()]);
+    expect($release->fresh()->status_before_archive)->toBe('active')->and($release->fresh()->archived_at)->not->toBeNull();
+
+    $release->update(['status' => PluginStatus::ARCHIVED, 'quarantined_at' => null]);
+    expect($release->fresh()->status_before_archive)->toBe('active')->and($release->fresh()->archived_at)->not->toBeNull();
+
+    $release->update(['status' => PluginStatus::QUARANTINED, 'quarantined_at' => now()]);
+    $release->update(['status' => PluginStatus::REJECTED_FINAL]);
+    expect($release->fresh()->status_before_archive)->toBeNull()->and($release->fresh()->archived_at)->toBeNull();
 });
 
 it('clears the archive bookkeeping when a release leaves the archive', function () {

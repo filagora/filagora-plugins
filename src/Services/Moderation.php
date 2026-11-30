@@ -51,8 +51,9 @@ class Moderation
     }
 
     /**
-     * Approve a release, or reject it for good (which needs a note). Approving the first release of
-     * a plugin still awaiting review approves the plugin too; a plugin already rejected is left alone.
+     * Approve a release, or reject it for good (which needs a note). Only a release awaiting review
+     * can be approved. Approving the first release of a plugin still awaiting review approves the
+     * plugin too; a plugin already rejected is left alone.
      *
      * @throws ModerationRefused
      */
@@ -68,6 +69,14 @@ class Moderation
         $this->requireNoteToReject($action, $note);
 
         DB::transaction(function () use ($moderator, $plugin, $release, $action, $note): void {
+            // Judged as it is now, locked: the page the moderator acted from may be out of date.
+            $release->newQuery()->whereKey($release->getKey())->lockForUpdate()->firstOrFail();
+            $release->refresh();
+
+            if ($action === ModerationAction::APPROVE && ($release->status !== PluginStatus::MODERATED || $release->isQuarantined())) {
+                throw new ModerationRefused(ModerationRefusal::NOT_PENDING);
+            }
+
             $release->status = $action->status();
             $release->save();
 
@@ -95,8 +104,9 @@ class Moderation
     }
 
     /**
-     * Reject for good every release of the plugin still awaiting review, because `$uploader` has
-     * just submitted `$newRelease` to replace them. Each gets a note attributed to the uploader.
+     * Reject for good the releases of the plugin still awaiting review that `$uploader` may replace
+     * (see `mayReplace()`), because they have just submitted `$newRelease`. Each gets a note
+     * attributed to the uploader.
      *
      * @return Collection<int, PluginRelease> The releases rejected.
      */
@@ -106,7 +116,9 @@ class Moderation
             ->where('plugin_id', $plugin->getKey())
             ->where('status', PluginStatus::MODERATED->value)
             ->whereKeyNot($newRelease->getKey())
-            ->get();
+            ->get()
+            ->filter(fn (PluginRelease $release): bool => $this->mayReplace($uploader, $plugin, $release))
+            ->values();
 
         $name = (string) (data_get($uploader, 'username') ?: data_get($uploader, 'name') ?: __('filagora-plugins::moderation.defaults.author'));
         $reason = __('filagora-plugins::releases.supersede.note', ['version' => $newRelease->displayVersion(), 'user' => $name]);
@@ -124,6 +136,23 @@ class Moderation
     }
 
     /**
+     * Whether this person speaks for the plugin: its owner, or a moderator.
+     */
+    public function mayManage(Authenticatable $user, Plugin $plugin): bool
+    {
+        return $this->isSamePerson($plugin->owner_id, $user)
+            || $this->access->allows($user, Gates::key(Gates::MODERATE));
+    }
+
+    /**
+     * Whether a new release from this person may take the place of a waiting one.
+     */
+    public function mayReplace(Authenticatable $user, Plugin $plugin, PluginRelease $release): bool
+    {
+        return $this->isSamePerson($release->uploaded_by_id, $user) || $this->mayManage($user, $plugin);
+    }
+
+    /**
      * Leave a note on a plugin. The note is the summary line, then the moderator's own words.
      */
     public function addNote(Plugin $plugin, Authenticatable $moderator, string $summary, string $note = ''): PluginModeratorNote
@@ -133,6 +162,11 @@ class Moderation
             'moderator_id' => $moderator->getAuthIdentifier(),
             'note' => trim($summary."\n\n".$note),
         ]);
+    }
+
+    private function isSamePerson(mixed $userId, Authenticatable $user): bool
+    {
+        return $userId !== null && (string) $userId === (string) $user->getAuthIdentifier();
     }
 
     private function authorize(Authenticatable $moderator): void

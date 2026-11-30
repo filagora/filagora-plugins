@@ -21,7 +21,9 @@ class PluginReleaseForm
                 ->label(__('filagora-plugins::messages.releases.plugin'))
                 ->content(fn (?PluginRelease $record): string => $record === null ? '-' : $record->plugin->name),
             TextInput::make('version')->required()->maxLength(40),
-            Select::make('status')->options(PluginStatus::directlySettableOptions())->required(),
+            Select::make('status')->options(PluginStatus::directlySettableOptions())->required()
+                // Lifting the quarantine, or rejecting the release, is done by its own action.
+                ->disabled(fn (?PluginRelease $record): bool => $record?->isQuarantined() ?? false),
             Placeholder::make('file')
                 ->label(__('filagora-plugins::messages.releases.file'))
                 ->content(fn (?PluginRelease $record): string => $record === null ? '-' : trim(($record->zip_filename ?: basename((string) $record->zip_path)).' '.($record->zip_size !== null ? '('.number_format($record->zip_size / 1024, 1).' KB)' : ''))),

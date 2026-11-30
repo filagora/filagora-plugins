@@ -56,6 +56,18 @@ return [
     */
     'submissions_enabled' => (bool) env('FILAGORA_PLUGINS_SUBMISSIONS_ENABLED', true),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Releases waiting for review
+    |--------------------------------------------------------------------------
+    |
+    | The most releases one person may have waiting for review at once; a further one is refused
+    | until a moderator has dealt with some. People who publish without review are not limited.
+    | 0 switches the limit off.
+    |
+    */
+    'max_pending_releases_per_user' => (int) env('FILAGORA_PLUGINS_MAX_PENDING_RELEASES', 20),
+
     'archive' => [
         'max_entries' => (int) env('FILAGORA_PLUGINS_ARCHIVE_MAX_ENTRIES', 5000),
         'max_uncompressed_bytes' => (int) env('FILAGORA_PLUGINS_ARCHIVE_MAX_UNCOMPRESSED_BYTES', 200 * 1024 * 1024),
@@ -146,8 +158,9 @@ return [
          * tokens, the Sanctum guard); `keys` are the capability keys a token's owner needs, by
          * ability (set one to null to ask for none); `per_page` pages the plugin list.
          *
-         * `throttle` is requests a minute (0 for none) for each of reads, writes and update checks,
-         * counted per signed-in person or, for a guest, per address. `cache_seconds` is how long shared
+         * `max_update_checks` is the most plugins one update check may name. `throttle` is requests a
+         * minute (0 for none) for each of reads, writes and update checks, counted per signed-in
+         * person or, for a guest, per address. `cache_seconds` is how long shared
          * caches may hold a guest's read (0 switches caching off); a signed-in person's answers are
          * never public.
          */
@@ -158,6 +171,7 @@ return [
             'guard' => null,
             'per_page' => 15,
             'max_upload_kb' => 102400,
+            'max_update_checks' => 200,
             'throttle' => [
                 'read' => (int) env('FILAGORA_PLUGINS_API_THROTTLE_READ', 120),
                 'write' => (int) env('FILAGORA_PLUGINS_API_THROTTLE_WRITE', 30),
