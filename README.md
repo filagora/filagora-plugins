@@ -90,7 +90,9 @@ app(\Filagora\Plugins\Services\Reports::class)->report($user, $plugin, 'Looks li
 - **Approval** applies only to a release awaiting review. A quarantined release stays hidden whatever edits it:
   until the quarantine is lifted it can only be rejected.
 - **Archives.** An upload is checked before it is stored (`ArchiveInspector`): it must be a ZIP, hold no path that
-  escapes its folder or contains a space, and stay under `archive.max_entries` and `archive.max_uncompressed_bytes`.
+  escapes its folder or contains a space, hold only paths that can all be unpacked (no file twice or used as a
+  folder, names of at most 255 bytes, paths of at most 1024 bytes and 50 levels), and stay under
+  `archive.max_entries` and `archive.max_uncompressed_bytes`.
   Every entry is read through, so the limit applies to what really unpacks: an entry must be stored or deflated,
   have no password, and be exactly the size the archive says. Code that unpacks an archive can use
   `Release\ZipEntries`, which holds it to the same rules.

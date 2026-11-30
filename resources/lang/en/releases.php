@@ -14,6 +14,8 @@ return [
         'too_many_files' => 'The uploaded ZIP archive contains too many files (:count) to process safely.',
         'too_large' => 'The uploaded ZIP archive is too large once decompressed and was rejected.',
         'unsafe_path' => 'The uploaded ZIP archive contains an unsafe path (":path") and was rejected.',
+        'long_path' => 'The uploaded ZIP archive contains a path that is too long or nested too deeply (":path") and was rejected.',
+        'conflicting_path' => 'The uploaded ZIP archive holds ":path" more than once, or as both a file and a folder, and was rejected.',
         'whitespace_in_path' => 'The uploaded ZIP archive contains a path with a space (":path"). Rename it to use underscores or hyphens and upload it again.',
         'unreadable_entry' => 'A file in the uploaded ZIP archive (":path") could not be read: it is damaged, protected by a password, or compressed in an unsupported way. Make the ZIP again with standard compression and upload it.',
         'rejected_by_extension' => 'The release was refused.',
