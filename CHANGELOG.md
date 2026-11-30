@@ -5,6 +5,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-11-30
+
 ### Changed
 
 - A new release replaces other people's waiting releases only when it comes from the plugin's owner or a moderator; anyone else replaces only their own (`Releases::replaceablePendingFor()`, `Moderation::mayReplace()`).
