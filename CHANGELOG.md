@@ -5,6 +5,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-11-30
+
 ### Changed
 
 - An upload is refused when its paths cannot all be unpacked: the same file twice (however it is spelled), a file also used as a folder, a name over 255 bytes, or a path over 1024 bytes or 50 levels.
