@@ -297,6 +297,10 @@ A site that already has the tables runs `php artisan filagora:adopt` instead of 
 Extend through documented contracts, events and registries. Anything not documented
 is `@internal`.
 
+Step-by-step guides: [accept plugin uploads](docs/accept-plugin-uploads.md),
+[moderate releases](docs/moderate-releases.md) and
+[turn on downloads and the JSON API](docs/turn-on-downloads-and-the-api.md).
+
 ## Testing
 
 ```bash
