@@ -5,6 +5,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-08
+
 ### Added
 
 - A moderator can replace the file of a release from its edit page (`Releases::replaceFile()`). The new archive is checked as an upload is, a moderator note records both checksums, and `ReleaseFileReplaced` is dispatched.
