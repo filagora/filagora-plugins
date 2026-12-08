@@ -18,6 +18,7 @@ return [
         'plugin_rejected' => 'Plugin rejected.',
         'release_approved' => 'Release v:version approved.',
         'release_rejected' => 'Release v:version rejected.',
+        'file_replaced' => 'Replaced the file of v:version. Old SHA-256: :old. New SHA-256: :new.',
         'release_superseded' => 'Release v:version replaced by a newer upload.',
         'releases_archived' => 'Archived :count release(s): :versions.',
     ],
