@@ -30,10 +30,12 @@ use Filagora\Plugins\Models\PluginType;
 use Filagora\Plugins\Services\Moderation;
 use Filagora\Plugins\Services\Reports;
 use Filagora\Plugins\Tests\Support\TestUser;
+use Filagora\Plugins\Tests\Support\Zips;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -301,6 +303,19 @@ it('edits a release', function () {
         ->assertHasNoFormErrors();
 
     expect($release->fresh()->version)->toBe('1.0.1')->and($release->fresh()->changelog)->toBe('Fixed')->and($release->fresh()->status)->toBe(PluginStatus::MODERATED);
+});
+
+it('replaces a release file from its edit page', function () {
+    Storage::fake('local');
+    staff();
+    $release = livePlugin()->releases->first();
+
+    Livewire::test(EditPluginRelease::class, ['record' => $release->getKey()])
+        ->callAction('replaceFile', ['zip_file' => UploadedFile::fake()->createWithContent('fixed.zip', (string) file_get_contents(Zips::make()->getPathname()))])
+        ->assertHasNoActionErrors()
+        ->assertNotified('The file was replaced.');
+
+    expect($release->fresh()->zip_filename)->toBe('fixed.zip');
 });
 
 it('will not set a release to archived by hand', function () {

@@ -4,22 +4,28 @@ declare(strict_types=1);
 
 namespace Filagora\Plugins\Services;
 
+use Filagora\Core\Contracts\AccessChecker;
 use Filagora\Plugins\Contracts\ArchiveInspector;
 use Filagora\Plugins\Contracts\SubmissionPolicy;
+use Filagora\Plugins\Enums\ModerationRefusal;
 use Filagora\Plugins\Enums\PluginStatus;
 use Filagora\Plugins\Enums\ReleaseRefusal;
 use Filagora\Plugins\Events\PluginSubmitted;
+use Filagora\Plugins\Events\ReleaseFileReplaced;
 use Filagora\Plugins\Events\ReleasePublished;
 use Filagora\Plugins\Events\ReleaseSubmitted;
+use Filagora\Plugins\Exceptions\ModerationRefused;
 use Filagora\Plugins\Exceptions\ReleaseRefused;
 use Filagora\Plugins\Models\Plugin;
 use Filagora\Plugins\Models\PluginRelease;
 use Filagora\Plugins\Release\ReleaseExtensions;
 use Filagora\Plugins\Release\ReleaseInput;
 use Filagora\Plugins\Release\ReleaseStorage;
+use Filagora\Plugins\Support\Gates;
 use Filagora\Plugins\Support\Models;
 use Filagora\Plugins\Support\PluginVersion;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -40,6 +46,7 @@ class Releases
         private readonly ReleaseStorage $storage,
         private readonly ReleaseExtensions $extensions,
         private readonly Moderation $moderation,
+        private readonly AccessChecker $access,
     ) {}
 
     /**
@@ -124,6 +131,66 @@ class Releases
         $this->announce($plugin, $release, $user, $status);
 
         return $release;
+    }
+
+    /**
+     * Put another archive in place of a release's file, for a moderator. The new archive is checked
+     * as an upload is, with the release's stored attributes given to the profile extensions as the
+     * input's extra values. Version, status and download count stay; the old scan result no longer
+     * applies and is let go, and the old file is deleted unless another release still uses it.
+     *
+     * @throws ModerationRefused
+     * @throws ReleaseRefused
+     */
+    public function replaceFile(Authenticatable $moderator, PluginRelease $release, UploadedFile $file): PluginRelease
+    {
+        if (! $this->access->allows($moderator, Gates::key(Gates::MODERATE))) {
+            throw new ModerationRefused(ModerationRefusal::NOT_PERMITTED);
+        }
+
+        // The quarantined file is what the quarantine is about: it stays until that is decided.
+        if ($release->isQuarantined()) {
+            throw new ModerationRefused(ModerationRefusal::QUARANTINED);
+        }
+
+        $plugin = $release->plugin;
+        $version = PluginVersion::canonical($release->version) ?? $release->version;
+        $this->inspector->assertSafe($file->getPathname());
+        $extra = $this->extensions->prepare($plugin, new ReleaseInput($version, $file, extra: $release->getAttributes()), $version);
+
+        $disk = Storage::disk((string) config('filagora-plugins.storage.disk'));
+        $oldPath = (string) $release->zip_path;
+        $oldChecksum = (string) $release->checksum_sha256;
+        $stored = $this->storage->store((string) $plugin->slug, $version, $file);
+
+        try {
+            DB::transaction(function () use ($moderator, $plugin, $release, $extra, $stored, $oldChecksum): void {
+                $release->forceFill([
+                    ...$extra,
+                    'zip_path' => $stored['path'],
+                    'zip_filename' => $stored['originalFilename'],
+                    'latest_security_scan_id' => null,
+                ])->save();
+
+                $this->moderation->addNote($plugin, $moderator, __('filagora-plugins::moderation.notes.file_replaced', [
+                    'version' => $release->displayVersion(),
+                    'old' => $oldChecksum !== '' ? $oldChecksum : '-',
+                    'new' => (string) $release->checksum_sha256,
+                ]));
+            });
+        } catch (Throwable $e) {
+            $disk->delete($stored['path']);
+
+            throw $e;
+        }
+
+        if ($oldPath !== '' && ! Models::class('release')::query()->where('zip_path', $oldPath)->exists()) {
+            $disk->delete($oldPath);
+        }
+
+        ReleaseFileReplaced::dispatch($plugin, $release, $moderator);
+
+        return $release->refresh();
     }
 
     /**

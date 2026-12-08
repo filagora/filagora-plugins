@@ -54,7 +54,14 @@ You end up with moderators approving or rejecting waiting releases, and your cod
 
 5. Pause everything if you need to. Setting `submissions_enabled` to `false` refuses every new plugin and release.
 
-## Check it worked
+## Replace a release's file
+
+A moderator can put another ZIP in place of a release's file with **Replace file** on the release's edit page, or with `Releases::replaceFile($moderator, $release, $file)`. The version, status and download count stay, followers are not told, and the old file is deleted unless another release uses it. A quarantined release is refused.
+
+The new file is checked as an upload is, and `ReleaseFileReplaced` fires instead of `ReleaseSubmitted` or `ReleasePublished`. Listen to it if your code prepares or scans archives.
+
+The dashboard upload goes through Livewire, which limits temporary uploads to 12 MB unless you raise `livewire.temporary_file_upload.rules`.
+
 
 After approval the release is active and `ReleasePublished` fires. After rejection the release is refused for good and the note shows on the plugin.
 
