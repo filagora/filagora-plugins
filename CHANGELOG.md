@@ -5,6 +5,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-13
+
 ### Changed
 
 - A row of the release list offers only edit, approve and reject. Download, and the actions other packages add through `ReleaseScreens::action()`, are now on the release's edit page.
