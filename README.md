@@ -176,7 +176,7 @@ all open only to someone the access checker allows `filagora.plugins.moderate`:
   **Archive** / **Restore** in bulk (a plugin's last active release is never archived). Releases are submitted
   through `Releases`, which checks the archive, so there is no create page. Other packages add to this screen
   through `ReleaseScreens` (the security package puts its scan result, re-scan and quarantine actions and the
-  scan history there; its `action()` additions appear on the edit page):
+  scan history there; its `action()` additions appear on the edit page, and menus among them on each row of the list too):
 
   ```php
   app(\Filagora\Plugins\Filament\ReleaseScreens::class)->column('my.key', fn () => TextColumn::make('...'));

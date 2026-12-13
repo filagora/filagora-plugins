@@ -54,8 +54,8 @@ final class ReleaseScreens
     }
 
     /**
-     * An action in the header of the release's edit page. The list's rows keep to editing and the
-     * moderation decision.
+     * An action in the header of the release's edit page. An `ActionGroup` is also shown on each
+     * row of the list, as a menu; a single action is not, so rows stay short.
      *
      * @param  Closure(): (Action|ActionGroup)  $make
      */

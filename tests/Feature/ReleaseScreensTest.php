@@ -55,13 +55,16 @@ it('puts another package\'s column, filter and bulk action on the release list',
         ->assertCanSeeTableRecords([$release]);
 });
 
-it('keeps a row of the list to editing and the moderation decision', function () {
+it('keeps a row of the list to editing, the moderation decision and the added menus', function () {
     app(ReleaseScreens::class)->action('x.look', fn () => Action::make('look')->action(fn () => null));
-    livePlugin();
+    app(ReleaseScreens::class)->action('x.group', fn () => ActionGroup::make([Action::make('inGroup')->action(fn () => null)]));
+    $release = livePlugin()->releases->first();
 
-    $names = collect(Livewire::test(ListPluginReleases::class)->instance()->getTable()->getRecordActions())->map(fn ($action) => $action->getName())->all();
+    $list = Livewire::test(ListPluginReleases::class)->assertTableActionExists('inGroup', record: $release);
+    $actions = collect($list->instance()->getTable()->getRecordActions());
 
-    expect($names)->toBe(['edit', 'approve', 'reject']);
+    expect($actions->reject(fn ($action) => $action instanceof ActionGroup)->map(fn ($action) => $action->getName())->values()->all())->toBe(['edit', 'approve', 'reject'])
+        ->and($actions->filter(fn ($action) => $action instanceof ActionGroup))->toHaveCount(1);
 });
 
 it('puts another package\'s actions on the release\'s own page', function () {
