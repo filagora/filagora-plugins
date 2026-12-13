@@ -10,6 +10,8 @@ use Filagora\Plugins\Enums\PluginStatus;
 use Filagora\Plugins\Exceptions\ModerationRefused;
 use Filagora\Plugins\Filament\Actions\ModerationActions;
 use Filagora\Plugins\Filament\ReleaseScreens;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -52,6 +54,8 @@ class PluginReleasesTable
                 EditAction::make(),
                 ModerationActions::approveRelease(),
                 ModerationActions::rejectRelease(),
+                // A menu another package adds takes one place on the row; its single actions stay on the edit page.
+                ...array_values(array_filter($screens->actions(), static fn (Action|ActionGroup $action): bool => $action instanceof ActionGroup)),
             ])
             ->recordActionsPosition(RecordActionsPosition::BeforeCells)
             ->toolbarActions([
