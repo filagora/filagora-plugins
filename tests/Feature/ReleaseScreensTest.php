@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use Filagora\Plugins\Enums\PluginStatus;
 use Filagora\Plugins\Filament\ReleaseScreens;
+use Filagora\Plugins\Filament\Resources\PluginReleases\Pages\EditPluginRelease;
 use Filagora\Plugins\Filament\Resources\PluginReleases\Pages\ListPluginReleases;
 use Filagora\Plugins\Filament\Resources\PluginReleases\PluginReleaseResource;
+use Filagora\Plugins\Models\PluginRelease;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -37,34 +40,51 @@ it('has nothing added by default', function () {
         ->and(PluginReleaseResource::getRelations())->toBe([]);
 });
 
-it('puts another package\'s column, filter and actions on the release list', function () {
+it('puts another package\'s column, filter and bulk action on the release list', function () {
     $screens = app(ReleaseScreens::class);
     $screens->column('x.extra', fn () => TextColumn::make('id')->label('Extra'));
     $screens->filter('x.flag', fn () => TernaryFilter::make('flag')->queries(true: fn ($query) => $query, false: fn ($query) => $query));
-    $screens->action('x.look', fn () => Action::make('look')->action(fn () => null));
-    $screens->action('x.group', fn () => ActionGroup::make([Action::make('inGroup')->action(fn () => null)]));
     $screens->bulkAction('x.bulk', fn () => BulkAction::make('bulky')->action(fn () => null));
     $release = livePlugin()->releases->first();
 
     Livewire::test(ListPluginReleases::class)
         ->assertTableColumnExists('id')
         ->assertTableFilterExists('flag')
-        ->assertTableActionExists('look')
-        ->assertTableActionExists('inGroup')
         ->assertTableBulkActionExists('bulky')
-        ->assertTableActionExists('edit')
         ->assertTableBulkActionExists('changeStatus')
         ->assertCanSeeTableRecords([$release]);
 });
 
-it('keeps the package\'s own actions and puts additions after them', function () {
+it('keeps a row of the list to editing and the moderation decision', function () {
     app(ReleaseScreens::class)->action('x.look', fn () => Action::make('look')->action(fn () => null));
-    $release = livePlugin()->releases->first();
+    livePlugin();
 
     $names = collect(Livewire::test(ListPluginReleases::class)->instance()->getTable()->getRecordActions())->map(fn ($action) => $action->getName())->all();
 
-    expect(array_slice($names, -1))->toBe(['look'])
-        ->and($names)->toContain('edit', 'approve', 'reject', 'download');
+    expect($names)->toBe(['edit', 'approve', 'reject']);
+});
+
+it('puts another package\'s actions on the release\'s own page', function () {
+    $screens = app(ReleaseScreens::class);
+    $screens->action('x.look', fn () => Action::make('look')->action(fn () => null));
+    $screens->action('x.group', fn () => ActionGroup::make([Action::make('inGroup')->action(fn () => null)]));
+    $release = livePlugin()->releases->first();
+
+    Livewire::test(EditPluginRelease::class, ['record' => $release->getKey()])
+        ->assertActionExists('look')
+        ->assertActionExists('inGroup')
+        ->assertActionExists('download');
+});
+
+it('shows the status an added action leaves behind, so saving does not undo it', function () {
+    app(ReleaseScreens::class)->action('x.group', fn () => ActionGroup::make([
+        Action::make('archiveIt')->action(fn (PluginRelease $record) => $record->update(['status' => PluginStatus::ARCHIVED])),
+    ]));
+    $release = livePlugin()->releases->first();
+
+    Livewire::test(EditPluginRelease::class, ['record' => $release->getKey()])
+        ->callAction('archiveIt')
+        ->assertSchemaStateSet(['status' => PluginStatus::ARCHIVED->value]);
 });
 
 it('adds a relation manager to the edit page', function () {

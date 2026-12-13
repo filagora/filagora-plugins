@@ -366,20 +366,20 @@ it('offers a download only when the file is there', function () {
     $release = $plugin->releases->first();
     Storage::disk('local')->put($release->zip_path, 'zip-bytes');
 
-    Livewire::test(ListPluginReleases::class)
-        ->assertTableActionVisible('download', $release)
-        ->callTableAction('download', $release)
+    Livewire::test(EditPluginRelease::class, ['record' => $release->getKey()])
+        ->assertActionVisible('download')
+        ->callAction('download')
         ->assertFileDownloaded('widget.zip');
 
     $release->update(['zip_filename' => 'My Plugin.zip']);
 
-    Livewire::test(ListPluginReleases::class)
-        ->callTableAction('download', $release->fresh())
+    Livewire::test(EditPluginRelease::class, ['record' => $release->getKey()])
+        ->callAction('download')
         ->assertFileDownloaded('My Plugin.zip');
 
     Storage::disk('local')->delete($release->zip_path);
 
-    Livewire::test(ListPluginReleases::class)->assertTableActionHidden('download', $release);
+    Livewire::test(EditPluginRelease::class, ['record' => $release->getKey()])->assertActionHidden('download');
 });
 
 // Reports

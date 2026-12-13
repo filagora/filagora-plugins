@@ -13,8 +13,8 @@ use Filament\Tables\Filters\BaseFilter;
 
 /**
  * What other packages add to the staff screens for releases: columns, filters and actions on the
- * list, and relation managers on the edit page. The security package puts its scan result, its
- * re-scan and quarantine actions and the scan history there.
+ * list, and actions and relation managers on the edit page. The security package puts its scan
+ * result, its re-scan and quarantine actions and the scan history there.
  *
  * Each addition is a closure that builds the component when a screen is set up, under a key of the
  * caller's own: registering the same key again replaces it, so a plugin that is registered on
@@ -54,7 +54,8 @@ final class ReleaseScreens
     }
 
     /**
-     * An action on each row of the list.
+     * An action in the header of the release's edit page. The list's rows keep to editing and the
+     * moderation decision.
      *
      * @param  Closure(): (Action|ActionGroup)  $make
      */
