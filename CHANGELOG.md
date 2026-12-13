@@ -5,6 +5,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-13
+
 ### Fixed
 
 - A menu (`ActionGroup`) added through `ReleaseScreens::action()` is on each row of the release list again; 0.6.5 moved it to the edit page along with the single actions.
