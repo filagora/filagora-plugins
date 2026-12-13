@@ -10,8 +10,6 @@ use Filagora\Plugins\Enums\PluginStatus;
 use Filagora\Plugins\Exceptions\ModerationRefused;
 use Filagora\Plugins\Filament\Actions\ModerationActions;
 use Filagora\Plugins\Filament\ReleaseScreens;
-use Filagora\Plugins\Models\PluginRelease;
-use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -23,8 +21,6 @@ use Filament\Tables\Enums\RecordActionsPosition;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PluginReleasesTable
 {
@@ -56,8 +52,6 @@ class PluginReleasesTable
                 EditAction::make(),
                 ModerationActions::approveRelease(),
                 ModerationActions::rejectRelease(),
-                self::download(),
-                ...$screens->actions(),
             ])
             ->recordActionsPosition(RecordActionsPosition::BeforeCells)
             ->toolbarActions([
@@ -113,16 +107,5 @@ class PluginReleasesTable
                     DeleteBulkAction::make(),
                 ]),
             ]);
-    }
-
-    private static function download(): Action
-    {
-        $disk = static fn (): string => (string) config('filagora-plugins.storage.disk');
-
-        return Action::make('download')
-            ->label(__('filagora-plugins::messages.releases.download'))
-            ->icon('heroicon-o-arrow-down-tray')
-            ->visible(fn (PluginRelease $record): bool => filled($record->zip_path) && Storage::disk($disk())->exists($record->zip_path))
-            ->action(fn (PluginRelease $record): StreamedResponse => Storage::disk($disk())->download($record->zip_path, $record->zip_filename ?: basename($record->zip_path)));
     }
 }

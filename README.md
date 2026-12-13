@@ -171,11 +171,12 @@ all open only to someone the access checker allows `filagora.plugins.moderate`:
 
 - **Plugins**: list (filter by status or type), create, edit, approve or reject (a rejection needs a note), change
   the status of several, and a **Staff notes** panel on each plugin.
-- **Plugin releases**: list, edit, approve or reject, download the archive, change the status of several, and
+- **Plugin releases**: list (a row offers edit, approve and reject), download the archive from a release's edit
+  page, change the status of several, and
   **Archive** / **Restore** in bulk (a plugin's last active release is never archived). Releases are submitted
   through `Releases`, which checks the archive, so there is no create page. Other packages add to this screen
   through `ReleaseScreens` (the security package puts its scan result, re-scan and quarantine actions and the
-  scan history there):
+  scan history there; its `action()` additions appear on the edit page):
 
   ```php
   app(\Filagora\Plugins\Filament\ReleaseScreens::class)->column('my.key', fn () => TextColumn::make('...'));
