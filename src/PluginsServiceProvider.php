@@ -166,11 +166,11 @@ class PluginsServiceProvider extends ServiceProvider
             $model = $payload[0] ?? null;
 
             if ($model instanceof Plugin && $model->wasChanged(['name', 'slug', 'description', 'status', 'plugin_type_id'])) {
-                SyncReleaseDocuments::dispatch('plugin', (int) $model->getKey());
+                SyncReleaseDocuments::dispatch('plugin', (int) $model->getKey())->afterCommit();
             }
 
             if ($model instanceof PluginType && $model->wasChanged('is_active')) {
-                SyncReleaseDocuments::dispatch('type', (int) $model->getKey());
+                SyncReleaseDocuments::dispatch('type', (int) $model->getKey())->afterCommit();
             }
         });
     }
