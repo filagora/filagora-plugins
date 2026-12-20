@@ -10,6 +10,7 @@ use Filagora\Plugins\Search\PluginRanking;
 use Filagora\Plugins\Search\PluginSearch;
 use Filagora\Plugins\Search\ReleaseDatabaseSearch;
 use Filagora\Plugins\Search\ReleaseSearchIndex;
+use Filagora\Plugins\Search\SyncReleaseDocuments;
 use Filagora\Plugins\Services\ReleaseSelection;
 use Filagora\Plugins\Tests\Support\GrantedKeys;
 use Filagora\Plugins\Tests\Support\TestUser;
@@ -21,6 +22,8 @@ use Filagora\Search\Filters\Range;
 use Filagora\Search\Support\SearchEngines;
 use Filagora\Search\Support\SearchQuery;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 
 /*
  * Every scenario runs on the array engine (documents in memory, filters evaluated in PHP) and on the
@@ -406,4 +409,25 @@ it('understands a filter that leaves something out', function () {
 
     expect($result->total)->toBe(1)
         ->and($result->ids())->toBe([$second->releases->first()->id]);
+});
+
+it('queues the release-document sync of a changed plugin or type only once the surrounding transaction is done', function () {
+    searchOn('array');
+    $type = pluginType();
+    $plugin = Plugin::create([
+        'name' => 'Zen Books',
+        'slug' => 'zen-books',
+        'description' => '',
+        'plugin_type_id' => $type->id,
+        'status' => PluginStatus::MODERATED,
+    ]);
+    Queue::fake();
+
+    DB::transaction(function () use ($plugin, $type): void {
+        $plugin->update(['status' => PluginStatus::ACTIVE]);
+        $type->update(['is_active' => false]);
+    });
+
+    Queue::assertPushed(SyncReleaseDocuments::class, 2);
+    Queue::assertPushed(SyncReleaseDocuments::class, fn (SyncReleaseDocuments $job): bool => $job->afterCommit === true);
 });
