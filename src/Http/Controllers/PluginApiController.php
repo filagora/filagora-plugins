@@ -346,9 +346,12 @@ class PluginApiController extends Controller
         ApiChangeMade::dispatch($change, $user, $plugin->slug, $version, $this->api->tokenId($request, $user), $request->ip(), $context);
     }
 
+    /**
+     * A plugin this person may see: the public ones, and their own even before a release is live.
+     */
     private function publicPlugin(string $slug, Authenticatable $user): Plugin
     {
-        $plugin = $this->visibility->findPublicPlugin($slug, $user);
+        $plugin = $this->visibility->findOwnerPlugin($slug, $user);
 
         abort_if($plugin === null, 404);
 
