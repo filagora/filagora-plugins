@@ -5,6 +5,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.7] - 2026-12-20
+
 ### Fixed
 
 - A plugin's or type's release documents are synced to the search engine only once the transaction that changed it is done. Queued before then, the job could read the old status and take a newly approved plugin's releases out of the index, so it was missing from search.
