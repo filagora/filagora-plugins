@@ -160,6 +160,8 @@ it('orders plugins newest first, breaking a tie by id', function () {
     $now = now();
     $first = Plugin::create(['name' => 'A', 'slug' => 'a', 'plugin_type_id' => $type->id, 'status' => PluginStatus::ACTIVE]);
     $second = Plugin::create(['name' => 'B', 'slug' => 'b', 'plugin_type_id' => $type->id, 'status' => PluginStatus::ACTIVE]);
+    addRelease($first, '1.0.0', PluginStatus::ACTIVE);
+    addRelease($second, '1.0.0', PluginStatus::ACTIVE);
     Plugin::query()->update(['updated_at' => $now, 'created_at' => $now]);
 
     expect(app(Visibility::class)->publicPlugins()->pluck('slug')->all())->toBe(['b', 'a']);
@@ -184,4 +186,24 @@ it('searches the words as typed, not as patterns', function () {
 
     expect(slugs(app(Visibility::class)->publicPlugins(null, null, '%')->get()))->toBe([])
         ->and(slugs(app(Visibility::class)->publicPlugins(null, null, '_')->get()))->toBe([]);
+});
+
+it('keeps an active plugin with no active release from the public, but not from its owner or staff', function () {
+    $ada = TestUser::make('Ada');
+    $type = PluginType::create(['name' => 'Open', 'slug' => 'open']);
+    $plugin = Plugin::create(['name' => 'Fresh', 'slug' => 'fresh', 'plugin_type_id' => $type->id, 'status' => PluginStatus::ACTIVE, 'owner_id' => $ada->id]);
+    addRelease($plugin, '1.0.0', PluginStatus::MODERATED);
+    $visibility = app(Visibility::class);
+
+    expect(slugs($visibility->publicPlugins()->get()))->toBe([])
+        ->and($visibility->findPublicPlugin('fresh'))->toBeNull()
+        ->and($visibility->types(null)->first()->active_plugins_count)->toBe(0)
+        ->and(slugs($visibility->ownerPlugins($ada)->get()))->toBe(['fresh'])
+        ->and(slugs($visibility->ownerPlugins(TestUser::make('Bo'))->get()))->toBe([])
+        ->and(slugs($visibility->staffPlugins(moderator())->get()))->toBe(['fresh']);
+
+    $plugin->releases()->update(['status' => PluginStatus::ACTIVE]);
+
+    expect(slugs($visibility->publicPlugins()->get()))->toBe(['fresh'])
+        ->and($visibility->types(null)->first()->active_plugins_count)->toBe(1);
 });

@@ -20,7 +20,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * The one place that decides who sees which plugins and releases. There are three audiences:
  *
- * - **public**: active plugins of active types the viewer may see, and their active releases. A type
+ * - **public**: active plugins of active types the viewer may see that have an active release, and
+ *   those releases. A type
  *   that requires an entitlement scope is seen only by someone the access checker allows it.
  * - **owner**: the public view, plus the viewer's own plugins in any status with all their releases.
  * - **staff**: everything in an active type; for someone who may moderate.
@@ -64,7 +65,9 @@ class Visibility
     {
         return Models::class('type')::query()
             ->whereIn('id', $this->visibleTypeIds($viewer) ?: [0])
-            ->withCount(['plugins as active_plugins_count' => fn (Builder $plugins) => $plugins->where('status', PluginStatus::ACTIVE->value)])
+            ->withCount(['plugins as active_plugins_count' => fn (Builder $plugins) => $plugins
+                ->where('status', PluginStatus::ACTIVE->value)
+                ->whereHas('releases', fn (Builder $releases) => $releases->where('status', PluginStatus::ACTIVE->value))])
             ->orderBy('position')
             ->orderBy('name');
     }
@@ -173,7 +176,10 @@ class Visibility
 
         $query = $this->base($typeSlug, $search)
             ->where(function (Builder $visible) use ($typeIds, $owned, $viewer): void {
-                $visible->where(fn (Builder $public) => $public->where('status', PluginStatus::ACTIVE->value)->whereIn('plugin_type_id', $typeIds));
+                $visible->where(fn (Builder $public) => $public
+                    ->where('status', PluginStatus::ACTIVE->value)
+                    ->whereIn('plugin_type_id', $typeIds)
+                    ->whereHas('releases', fn (Builder $releases) => $releases->where('status', PluginStatus::ACTIVE->value)));
 
                 if ($owned) {
                     $visible->orWhere('owner_id', $viewer->getAuthIdentifier());
