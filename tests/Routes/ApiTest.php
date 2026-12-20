@@ -613,3 +613,16 @@ it('lets staff moderate a release of a plugin that is itself waiting', function 
 
     postJson('/api/v1/plugins/waiting/releases/2.0.0/moderate', ['action' => 'approve'])->assertOk()->assertJsonPath('data.status', 'active');
 });
+
+it('lets an author upload a release to their own plugin while none of its releases is active, and hides it from others', function () {
+    Storage::fake('local');
+    ['ada' => $owner] = apiLibrary();
+    $fresh = Plugin::create(['name' => 'Fresh', 'slug' => 'fresh', 'plugin_type_id' => pluginType()->id, 'status' => PluginStatus::ACTIVE, 'owner_id' => $owner->id]);
+    addRelease($fresh, '1.0.0', PluginStatus::REJECTED_FINAL);
+
+    actingAs(verified());
+    uploadRelease('fresh')->assertNotFound();
+
+    actingAs($owner);
+    uploadRelease('fresh')->assertCreated()->assertJsonPath('data.status', 'moderated');
+});
