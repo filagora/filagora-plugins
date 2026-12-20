@@ -5,6 +5,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
 ### Changed
 
 - A new plugin is created `active`; only its release waits for review. Approving or rejecting the release is the one decision, so the queue no longer holds a plugin and its release for the same submission, and rejecting a first release no longer leaves the plugin `rejected_final` with no way to add another.
