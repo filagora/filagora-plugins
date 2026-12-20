@@ -5,6 +5,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-20
+
 ### Fixed
 
 - Uploading a release through the API, and following or unfollowing, work on the author's own plugin while none of its releases is active yet. 0.7.0 answered 404 there, because the plugin is public only once it has an active release.
