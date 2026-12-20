@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Filagora\Plugins\Contracts\ReleaseExtension;
+use Filagora\Plugins\Enums\ModerationAction;
 use Filagora\Plugins\Enums\PluginStatus;
 use Filagora\Plugins\Enums\ReleaseRefusal;
 use Filagora\Plugins\Events\PluginSubmitted;
@@ -15,6 +16,7 @@ use Filagora\Plugins\Models\PluginModeratorNote;
 use Filagora\Plugins\Models\PluginRelease;
 use Filagora\Plugins\Release\ReleaseExtensions;
 use Filagora\Plugins\Release\ReleaseInput;
+use Filagora\Plugins\Services\Moderation;
 use Filagora\Plugins\Services\Releases;
 use Filagora\Plugins\Tests\Support\GrantedKeys;
 use Filagora\Plugins\Tests\Support\TestUser;
@@ -43,13 +45,13 @@ function refusedWith(Closure $work): ?ReleaseRefusal
     return null;
 }
 
-it('puts a new plugin from an ordinary member in the moderation queue', function () {
+it('puts the release of a new plugin from an ordinary member in the moderation queue, not the plugin', function () {
     $author = TestUser::make('Ada');
 
     $release = submitNewPlugin($author);
     $plugin = $release->plugin;
 
-    expect($plugin->status)->toBe(PluginStatus::MODERATED)
+    expect($plugin->status)->toBe(PluginStatus::ACTIVE)
         ->and($release->status)->toBe(PluginStatus::MODERATED)
         ->and($plugin->owner_id)->toBe($author->id)
         ->and($plugin->slug)->toBe('super-widget')
@@ -61,6 +63,20 @@ it('puts a new plugin from an ordinary member in the moderation queue', function
     Event::assertDispatched(PluginSubmitted::class);
     Event::assertDispatched(ReleaseSubmitted::class);
     Event::assertNotDispatched(ReleasePublished::class);
+});
+
+it('lets the author submit a new release after the first release of a new plugin is rejected', function () {
+    $author = TestUser::make('Ada');
+    $first = submitNewPlugin($author);
+    $plugin = $first->plugin;
+
+    app(Moderation::class)->moderateRelease(moderator(), $plugin, $first, ModerationAction::REJECT_PERMANENTLY, 'Not a plugin');
+    $second = app(Releases::class)->submitRelease($author, $plugin->fresh(), releaseInput('1.0.1'));
+
+    expect($plugin->fresh()->status)->toBe(PluginStatus::ACTIVE)
+        ->and($first->fresh()->status)->toBe(PluginStatus::REJECTED_FINAL)
+        ->and($second->plugin_id)->toBe($plugin->id)
+        ->and($second->status)->toBe(PluginStatus::MODERATED);
 });
 
 it('publishes at once for someone who may moderate or auto-publish', function (string $key) {

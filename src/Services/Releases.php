@@ -79,7 +79,9 @@ class Releases
                 'forum_thread_id' => $attributes['forum_thread_id'] ?? null,
                 'github_repository_url' => $attributes['github_repository_url'] ?? null,
                 'owner_id' => $user->getAuthIdentifier(),
-                'status' => $status,
+                // The plugin is not what is reviewed, its release is: the plugin is public only
+                // once it has an active release (see `Visibility`).
+                'status' => PluginStatus::ACTIVE,
             ]);
 
             return $this->createRelease($plugin, $user, $input, $version, $extra, $status);
