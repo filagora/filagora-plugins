@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Filagora\Plugins\Filament\Resources\PluginReleases\Schemas;
 
 use Filagora\Plugins\Enums\PluginStatus;
+use Filagora\Plugins\Filament\Resources\Plugins\PluginResource;
 use Filagora\Plugins\Models\PluginRelease;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Schema;
 
 class PluginReleaseForm
@@ -17,9 +19,10 @@ class PluginReleaseForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([
-            Placeholder::make('plugin')
+            TextEntry::make('plugin')
                 ->label(__('filagora-plugins::messages.releases.plugin'))
-                ->content(fn (?PluginRelease $record): string => $record === null ? '-' : $record->plugin->name),
+                ->state(fn (?PluginRelease $record): string => $record === null ? '-' : $record->plugin->name)
+                ->url(fn (?PluginRelease $record): ?string => $record === null ? null : PluginResource::getUrl('edit', ['record' => $record->plugin])),
             TextInput::make('version')->required()->maxLength(40),
             Select::make('status')->options(PluginStatus::directlySettableOptions())->required()
                 // Lifting the quarantine, or rejecting the release, is done by its own action.

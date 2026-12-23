@@ -11,6 +11,7 @@ use Filagora\Plugins\Filament\Resources\Plugins\Pages\CreatePlugin;
 use Filagora\Plugins\Filament\Resources\Plugins\Pages\EditPlugin;
 use Filagora\Plugins\Filament\Resources\Plugins\Pages\ListPlugins;
 use Filagora\Plugins\Filament\Resources\Plugins\RelationManagers\ModeratorNotesRelationManager;
+use Filagora\Plugins\Filament\Resources\Plugins\RelationManagers\ReleasesRelationManager;
 use Filagora\Plugins\Filament\Resources\Plugins\Schemas\PluginForm;
 use Filagora\Plugins\Filament\Resources\Plugins\Tables\PluginsTable;
 use Filagora\Plugins\Support\Gates;
@@ -72,7 +73,7 @@ class PluginResource extends Resource
 
     public static function getRelations(): array
     {
-        return [ModeratorNotesRelationManager::class];
+        return [ReleasesRelationManager::class, ModeratorNotesRelationManager::class];
     }
 
     public static function getPages(): array
