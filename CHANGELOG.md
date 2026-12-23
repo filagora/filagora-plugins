@@ -5,6 +5,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-23
+
+### Added
+
+- A plugin's edit page lists its releases (read only), each opening the release's edit screen.
+- A release's list row and edit page link to its plugin.
+
 ## [0.7.2] - 2026-12-23
 
 ### Changed
