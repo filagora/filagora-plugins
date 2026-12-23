@@ -5,6 +5,16 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-23
+
+### Changed
+
+- The plugins and releases screens search the owner or uploader by username as well as by name, show the username under the name, and the plugin's owner picker does the same. This applies when the host's users have a `username` column.
+
+### Fixed
+
+- CI installs again: the shared workflows (now `workflows-v2`) ignore the openspout reader advisory PKSA-fzw3-cjhk-3239, which blocked every Filament 5 install.
+
 ## [0.7.1] - 2026-12-20
 
 ### Fixed
