@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Filagora\Plugins\Filament\Resources\Plugins\Tables;
 
-use Filagora\Core\Support\UserModel;
 use Filagora\Plugins\Enums\PluginStatus;
 use Filagora\Plugins\Filament\Actions\ModerationActions;
+use Filagora\Plugins\Filament\UserColumns;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -27,7 +27,7 @@ class PluginsTable
             ->columns([
                 TextColumn::make('name')->searchable(),
                 TextColumn::make('type.name')->label(__('filagora-plugins::messages.plugins.type'))->sortable(),
-                TextColumn::make('owner.'.UserModel::titleAttribute())->label(__('filagora-plugins::messages.plugins.owner'))->placeholder('-')->searchable(),
+                UserColumns::column('owner', __('filagora-plugins::messages.plugins.owner')),
                 TextColumn::make('releases_count')->label(__('filagora-plugins::messages.plugins.releases'))->counts('releases'),
                 TextColumn::make('status')
                     ->badge()
