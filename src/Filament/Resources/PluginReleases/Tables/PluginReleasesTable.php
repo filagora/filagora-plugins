@@ -9,7 +9,9 @@ use Filagora\Plugins\Enums\PluginStatus;
 use Filagora\Plugins\Exceptions\ModerationRefused;
 use Filagora\Plugins\Filament\Actions\ModerationActions;
 use Filagora\Plugins\Filament\ReleaseScreens;
+use Filagora\Plugins\Filament\Resources\Plugins\PluginResource;
 use Filagora\Plugins\Filament\UserColumns;
+use Filagora\Plugins\Models\PluginRelease;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -33,7 +35,10 @@ class PluginReleasesTable
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('plugin.name')->label(__('filagora-plugins::messages.releases.plugin'))->searchable(),
+                TextColumn::make('plugin.name')
+                    ->label(__('filagora-plugins::messages.releases.plugin'))
+                    ->searchable()
+                    ->url(fn (PluginRelease $record): ?string => $record->plugin === null ? null : PluginResource::getUrl('edit', ['record' => $record->plugin])),
                 TextColumn::make('version')->searchable(),
                 UserColumns::column('uploadedBy', __('filagora-plugins::messages.releases.uploader')),
                 TextColumn::make('status')
