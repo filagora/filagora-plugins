@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Filagora\Plugins\Filament\Resources\Plugins\Schemas;
 
-use Filagora\Core\Support\UserModel;
 use Filagora\Plugins\Enums\PluginStatus;
+use Filagora\Plugins\Filament\UserColumns;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -30,11 +30,7 @@ class PluginForm
                 }),
             TextInput::make('slug')->required()->maxLength(180)->unique(ignoreRecord: true),
             Select::make('plugin_type_id')->label(__('filagora-plugins::messages.plugins.type'))->relationship('type', 'name')->required()->searchable()->preload(),
-            Select::make('owner_id')
-                ->label(__('filagora-plugins::messages.plugins.owner'))
-                ->relationship('owner', UserModel::titleAttribute())
-                ->searchable()
-                ->preload(),
+            UserColumns::select('owner_id', 'owner', __('filagora-plugins::messages.plugins.owner')),
             TextInput::make('forum_thread_id')->label(__('filagora-plugins::messages.plugins.support_thread'))->numeric()->minValue(1),
             TextInput::make('github_repository_url')->label(__('filagora-plugins::messages.plugins.github'))->maxLength(500)->url(),
             Textarea::make('description')->columnSpanFull(),

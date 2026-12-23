@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Filagora\Plugins\Filament\Resources\PluginReleases\Tables;
 
-use Filagora\Core\Support\UserModel;
 use Filagora\Plugins\Archiving\Archiving;
 use Filagora\Plugins\Enums\PluginStatus;
 use Filagora\Plugins\Exceptions\ModerationRefused;
 use Filagora\Plugins\Filament\Actions\ModerationActions;
 use Filagora\Plugins\Filament\ReleaseScreens;
+use Filagora\Plugins\Filament\UserColumns;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -35,7 +35,7 @@ class PluginReleasesTable
             ->columns([
                 TextColumn::make('plugin.name')->label(__('filagora-plugins::messages.releases.plugin'))->searchable(),
                 TextColumn::make('version')->searchable(),
-                TextColumn::make('uploadedBy.'.UserModel::titleAttribute())->label(__('filagora-plugins::messages.releases.uploader'))->placeholder('-'),
+                UserColumns::column('uploadedBy', __('filagora-plugins::messages.releases.uploader')),
                 TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn (PluginStatus|string $state): string => ($state instanceof PluginStatus ? $state : PluginStatus::from($state))->label())
